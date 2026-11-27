@@ -1,0 +1,30 @@
+name: Build MinimalistVideoPlayer EXE
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: |
+          8.0.x
+          9.0.x
+
+    - name: Publish Single EXE
+      run: dotnet publish ./MinimalistVideoPlayer/MinimalistVideoPlayer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o ./publish
+
+    - name: Upload EXE Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: MinimalistVideoPlayer-Windows-EXE
+        path: ./publish/*.exe
