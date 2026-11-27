@@ -1,0 +1,354 @@
+<Window x:Class="MinimalistVideoPlayer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF"
+        xmlns:c="clr-namespace:MinimalistVideoPlayer.Controls"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Minimalist Video Player"
+        Width="1100" Height="680" MinWidth="720" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBg}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        AllowDrop="True" UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid x:Name="RootGrid" Opacity="0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ================= Custom title bar ================= -->
+        <Grid x:Name="TitleBar" Grid.Row="0" Height="40" Background="{DynamicResource TitleBg}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0,0,0" IsHitTestVisible="False">
+                <Ellipse Width="10" Height="10" Fill="{DynamicResource Accent}" Margin="0,0,10,0"/>
+                <TextBlock Text="Minimalist Video Player" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Title}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextPrimary}" FontSize="12.5" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" MaxWidth="420" IsHitTestVisible="False"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="SettingsButton" Style="{StaticResource CaptionButton}" Content="&#xE713;" ToolTip="Settings" FontSize="13"/>
+                <Button x:Name="MoreButton" Style="{StaticResource CaptionButton}" Content="&#xE712;" ToolTip="Options" FontSize="13"/>
+                <Button x:Name="MinButton" Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimize"/>
+                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="Maximize"/>
+                <Button x:Name="CloseButton" Style="{StaticResource CloseButton}" Content="&#xE8BB;" ToolTip="Close"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ================= Video area ================= -->
+        <vlc:VideoView x:Name="VideoView" Grid.Row="1" Background="Black">
+            <!-- Everything inside VideoView is drawn in a transparent window above the video. -->
+            <Grid x:Name="Overlay" Background="#01000000" Opacity="0" AllowDrop="True"
+                  TextElement.FontFamily="Segoe UI Variable Text, Segoe UI"
+                  UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+                <!-- Idle screen -->
+                <Border x:Name="IdleScreen" Background="{DynamicResource IdleBg}"
+                        Visibility="{Binding ShowIdleScreen, Converter={StaticResource B2V}}">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Border Width="84" Height="84" CornerRadius="42" HorizontalAlignment="Center"
+                                Background="{DynamicResource CardBg}">
+                            <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="32"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                        </Border>
+                        <TextBlock Text="Open. Play. Enjoy." FontSize="26" FontWeight="SemiBold" Margin="0,24,0,6"
+                                   Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Drop a video here, or press Ctrl + O" FontSize="14"
+                                   Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                        <Button Style="{StaticResource TextButton}" Command="{Binding OpenCommand}" Content="Open a video"
+                                HorizontalAlignment="Center" Margin="0,22,0,0" FontSize="13.5"/>
+                        <TextBlock Text="{Binding SupportedFormats}" FontSize="11" Margin="0,26,0,0" MaxWidth="460"
+                                   TextWrapping="Wrap" TextAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondary}" Opacity="0.7"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Volume indicator -->
+                <Border x:Name="VolumeHud" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,22,24,0"
+                        Padding="16,10" CornerRadius="14" Background="{DynamicResource ToastBg}"
+                        Opacity="0" IsHitTestVisible="False">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="HudGlyph" Text="&#xE767;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                        <Border Width="120" Height="5" CornerRadius="2.5" Margin="12,0" VerticalAlignment="Center"
+                                Background="{DynamicResource SliderTrack}">
+                            <Border x:Name="HudFill" Width="96" HorizontalAlignment="Left" CornerRadius="2.5"
+                                    Background="{DynamicResource SliderFill}"/>
+                        </Border>
+                        <TextBlock x:Name="HudText" Text="80%" Width="48" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Toast -->
+                <Border x:Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,22,0,0"
+                        Padding="18,10" CornerRadius="14" Background="{DynamicResource ToastBg}"
+                        Opacity="0" IsHitTestVisible="False" MaxWidth="560">
+                    <TextBlock x:Name="ToastText" FontSize="13" Foreground="{DynamicResource TextPrimary}"
+                               TextWrapping="Wrap" TextAlignment="Center"/>
+                </Border>
+
+                <!-- Timeline hover time -->
+                <Border x:Name="HoverTip" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                        Padding="8,3" CornerRadius="7" Background="{DynamicResource ToastBg}"
+                        Opacity="0" IsHitTestVisible="False">
+                    <TextBlock x:Name="HoverTipText" FontSize="11.5" Foreground="{DynamicResource TextPrimary}"/>
+                </Border>
+
+                <!-- Floating control bar -->
+                <Border x:Name="ControlBar" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                        Margin="28,0,28,24" MaxWidth="860" Padding="14,8,14,8" CornerRadius="20"
+                        Background="{DynamicResource BarBg}" BorderBrush="{DynamicResource BarBorder}" BorderThickness="1">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="BarShift" Y="0"/>
+                    </Border.RenderTransform>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.28" Color="Black"/>
+                    </Border.Effect>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="4,0,4,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding CurrentTimeText}" MinWidth="46" TextAlignment="Left"
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                            <c:MiniSlider x:Name="Timeline" Grid.Column="1" Margin="6,0" Value="{Binding Progress, Mode=OneWay}"/>
+                            <TextBlock Grid.Column="2" Text="{Binding DurationText}" MinWidth="46" TextAlignment="Right"
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="0,2,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Button Style="{StaticResource IconButton}" Command="{Binding MuteCommand}"
+                                        Content="{Binding VolumeGlyph}" ToolTip="Mute (M)"/>
+                                <c:MiniSlider x:Name="VolumeSlider" Width="96" Value="{Binding VolumeRatio, Mode=OneWay}"/>
+                                <TextBlock Text="{Binding VolumeText}" Width="48" Margin="8,0,0,0" FontSize="12"
+                                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource SymbolButton}" Command="{Binding SeekBackCommand}"
+                                        Content="{Binding BackLabel}" ToolTip="Back (Left arrow)"/>
+                                <Button Style="{StaticResource IconButton}" Command="{Binding PlayPauseCommand}"
+                                        Content="{Binding PlayGlyph}" Width="46" Height="46" FontSize="22" Margin="4,0"
+                                        ToolTip="Play / Pause (Space)"/>
+                                <Button Style="{StaticResource SymbolButton}" Command="{Binding SeekForwardCommand}"
+                                        Content="{Binding ForwardLabel}" ToolTip="Forward (Right arrow)"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Style="{StaticResource TextButton}" Command="{Binding CycleSpeedCommand}"
+                                        Content="{Binding SpeedText}" MinWidth="44" ToolTip="Playback speed ( [ ] 0 )"/>
+                                <Button Style="{StaticResource IconButton}" Command="{Binding FullscreenCommand}"
+                                        Content="{Binding FullscreenGlyph}" ToolTip="Fullscreen (F)"/>
+                                <Button x:Name="BarMoreButton" Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="More options"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Side panel: options / settings / shortcuts / info -->
+                <Border x:Name="SidePanel" HorizontalAlignment="Right" Width="344" Margin="0,12,12,12"
+                        CornerRadius="18" Background="{DynamicResource PanelBg}"
+                        BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1"
+                        Opacity="0" IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="PanelShift" X="380"/>
+                    </Border.RenderTransform>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="12,12,12,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border CornerRadius="10" Background="{DynamicResource SegmentBg}" Padding="2">
+                                <UniformGrid Rows="1">
+                                    <RadioButton x:Name="TabOptions" Style="{StaticResource SegmentButton}" GroupName="PanelTabs" Content="Options" Tag="Options"/>
+                                    <RadioButton x:Name="TabSettings" Style="{StaticResource SegmentButton}" GroupName="PanelTabs" Content="Settings" Tag="Settings"/>
+                                    <RadioButton x:Name="TabShortcuts" Style="{StaticResource SegmentButton}" GroupName="PanelTabs" Content="Keys" Tag="Shortcuts"/>
+                                    <RadioButton x:Name="TabInfo" Style="{StaticResource SegmentButton}" GroupName="PanelTabs" Content="Info" Tag="Info"/>
+                                </UniformGrid>
+                            </Border>
+                            <Button x:Name="PanelCloseButton" Grid.Column="1" Style="{StaticResource IconButton}"
+                                    Content="&#xE711;" Width="32" Height="32" FontSize="12" Margin="6,0,0,0" ToolTip="Close"/>
+                        </Grid>
+
+                        <ScrollViewer x:Name="PanelScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden" Margin="8,0,8,10" Focusable="False">
+                            <Grid Margin="6,0,6,6">
+
+                                <!-- ===== Options ===== -->
+                                <StackPanel x:Name="OptionsSection">
+                                    <TextBlock Text="PLAYBACK" Style="{StaticResource SectionLabel}"/>
+                                    <UniformGrid Columns="2">
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding OpenCommand}" Content="Open file…"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding ScreenshotCommand}" Content="Screenshot"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding StopCommand}" Content="Stop"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding FrameStepCommand}" Content="Next frame"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding LoopCommand}" Content="{Binding LoopText}"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding AbCommand}" Content="{Binding AbText}"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding AspectCommand}" Content="{Binding AspectText}"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding RotateCommand}" Content="{Binding RotationText}"/>
+                                    </UniformGrid>
+
+                                    <TextBlock Text="AUDIO TRACK" Style="{StaticResource SectionLabel}"/>
+                                    <ItemsControl ItemsSource="{Binding AudioTracks}" ItemTemplate="{StaticResource TrackTemplate}"/>
+                                    <Grid Margin="4,6,0,0">
+                                        <TextBlock Style="{StaticResource BodyText}" Text="Audio delay" VerticalAlignment="Center"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Command="{Binding AudioDelayDownCommand}"/>
+                                            <TextBlock Width="70" TextAlignment="Center" VerticalAlignment="Center" Style="{StaticResource BodyText}" Text="{Binding AudioDelayText}"/>
+                                            <Button Style="{StaticResource StepButton}" Content="+" Command="{Binding AudioDelayUpCommand}"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="SUBTITLES" Style="{StaticResource SectionLabel}"/>
+                                    <ItemsControl ItemsSource="{Binding SubtitleTracks}" ItemTemplate="{StaticResource TrackTemplate}"/>
+                                    <UniformGrid Columns="2" Margin="0,4,0,0">
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding LoadSubtitleCommand}" Content="Load file…"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding ToggleSubtitlesCommand}" Content="On / Off (V)"/>
+                                    </UniformGrid>
+                                    <Grid Margin="4,6,0,0">
+                                        <TextBlock Style="{StaticResource BodyText}" Text="Subtitle delay" VerticalAlignment="Center"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Command="{Binding SubDelayDownCommand}"/>
+                                            <TextBlock Width="70" TextAlignment="Center" VerticalAlignment="Center" Style="{StaticResource BodyText}" Text="{Binding SubDelayText}"/>
+                                            <Button Style="{StaticResource StepButton}" Content="+" Command="{Binding SubDelayUpCommand}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- ===== Settings ===== -->
+                                <StackPanel x:Name="SettingsSection" Visibility="Collapsed">
+                                    <TextBlock Text="APPEARANCE" Style="{StaticResource SectionLabel}"/>
+                                    <Border CornerRadius="10" Background="{DynamicResource SegmentBg}" Padding="2">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton Style="{StaticResource SegmentButton}" GroupName="ThemeGroup" Content="Dark" IsChecked="{Binding ThemeIsDark, Mode=TwoWay}"/>
+                                            <RadioButton Style="{StaticResource SegmentButton}" GroupName="ThemeGroup" Content="Light" IsChecked="{Binding ThemeIsLight, Mode=TwoWay}"/>
+                                            <RadioButton Style="{StaticResource SegmentButton}" GroupName="ThemeGroup" Content="Windows" IsChecked="{Binding ThemeIsSystem, Mode=TwoWay}"/>
+                                        </UniformGrid>
+                                    </Border>
+
+                                    <TextBlock Text="PLAYBACK" Style="{StaticResource SectionLabel}"/>
+                                    <Grid Margin="4,2">
+                                        <TextBlock Style="{StaticResource BodyText}" Text="Default speed" VerticalAlignment="Center"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Command="{Binding DefaultSpeedDownCommand}"/>
+                                            <TextBlock Width="56" TextAlignment="Center" VerticalAlignment="Center" Style="{StaticResource BodyText}" Text="{Binding DefaultSpeedText}"/>
+                                            <Button Style="{StaticResource StepButton}" Content="+" Command="{Binding DefaultSpeedUpCommand}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="4,2">
+                                        <TextBlock Style="{StaticResource BodyText}" Text="Default volume" VerticalAlignment="Center"/>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Command="{Binding DefaultVolumeDownCommand}"/>
+                                            <TextBlock Width="56" TextAlignment="Center" VerticalAlignment="Center" Style="{StaticResource BodyText}" Text="{Binding DefaultVolumeText}"/>
+                                            <Button Style="{StaticResource StepButton}" Content="+" Command="{Binding DefaultVolumeUpCommand}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="4,2">
+                                        <TextBlock Style="{StaticResource BodyText}" Text="Seek interval (arrow keys)" VerticalAlignment="Center"/>
+                                        <Button Style="{StaticResource TextButton}" Command="{Binding SeekIntervalCommand}"
+                                                Content="{Binding SeekIntervalText}" HorizontalAlignment="Right" MinWidth="90"/>
+                                    </Grid>
+
+                                    <TextBlock Text="SUBTITLES" Style="{StaticResource SectionLabel}"/>
+                                    <Border CornerRadius="10" Background="{DynamicResource SegmentBg}" Padding="2">
+                                        <UniformGrid Rows="1">
+                                            <RadioButton Style="{StaticResource SegmentButton}" GroupName="SubSizeGroup" Content="Small" IsChecked="{Binding SubSizeSmall, Mode=TwoWay}"/>
+                                            <RadioButton Style="{StaticResource SegmentButton}" GroupName="SubSizeGroup" Content="Normal" IsChecked="{Binding SubSizeNormal, Mode=TwoWay}"/>
+                                            <RadioButton Style="{StaticResource SegmentButton}" GroupName="SubSizeGroup" Content="Large" IsChecked="{Binding SubSizeLarge, Mode=TwoWay}"/>
+                                        </UniformGrid>
+                                    </Border>
+
+                                    <TextBlock Text="PERFORMANCE" Style="{StaticResource SectionLabel}"/>
+                                    <Grid Margin="4,2">
+                                        <TextBlock Style="{StaticResource BodyText}" Text="Hardware acceleration" VerticalAlignment="Center"/>
+                                        <ToggleButton Style="{StaticResource SwitchToggle}" HorizontalAlignment="Right"
+                                                      IsChecked="{Binding HardwareEnabled, Mode=OneWay}" Command="{Binding HardwareToggleCommand}"/>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="4,2,4,0" FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondary}" Text="{Binding HardwareStatusText}"/>
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="4,2,4,0" FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               Text="If your graphics card cannot decode a video, the player automatically falls back to software decoding."/>
+
+                                    <TextBlock Text="GENERAL" Style="{StaticResource SectionLabel}"/>
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="4,2" Text="Language: English"/>
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="4,8,4,0" FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               Text="Minimalist Video Player 1.0&#x0A;No account, no ads, no tracking. Everything works offline.&#x0A;Playback engine: LibVLC (VideoLAN, LGPL)."/>
+                                </StackPanel>
+
+                                <!-- ===== Shortcuts ===== -->
+                                <StackPanel x:Name="ShortcutsSection" Visibility="Collapsed">
+                                    <TextBlock Text="KEYBOARD SHORTCUTS" Style="{StaticResource SectionLabel}"/>
+                                    <ItemsControl x:Name="ShortcutList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="4,5">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="132"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border CornerRadius="6" Background="{DynamicResource SegmentBg}" Padding="7,3" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding Keys}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Description}" Style="{StaticResource BodyText}"
+                                                               VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- ===== Info ===== -->
+                                <StackPanel x:Name="InfoSection" Visibility="Collapsed">
+                                    <TextBlock Text="VIDEO INFORMATION" Style="{StaticResource SectionLabel}"/>
+                                    <ItemsControl ItemsSource="{Binding InfoRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="4,5">
+                                                    <TextBlock Text="{Binding Label}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                                    <TextBlock Text="{Binding Value}" Style="{StaticResource BodyText}" Margin="0,1,0,0"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="4,10,4,0" FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondary}"
+                                               Text="Open a video to see its details here."
+                                               Visibility="{Binding ShowIdleScreen, Converter={StaticResource B2V}}"/>
+                                </StackPanel>
+
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </vlc:VideoView>
+    </Grid>
+</Window>

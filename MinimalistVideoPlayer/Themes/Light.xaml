@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="WindowBg" Color="#F2F2F7"/>
+    <SolidColorBrush x:Key="TitleBg" Color="#F2F2F7"/>
+    <SolidColorBrush x:Key="IdleBg" Color="#F7F7FA"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#1C1C1E"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#6E6E73"/>
+    <SolidColorBrush x:Key="BarBg" Color="#E6FFFFFF"/>
+    <SolidColorBrush x:Key="BarBorder" Color="#1F000000"/>
+    <SolidColorBrush x:Key="Hover" Color="#17000000"/>
+    <SolidColorBrush x:Key="Accent" Color="#007AFF"/>
+    <SolidColorBrush x:Key="PanelBg" Color="#F5FFFFFF"/>
+    <SolidColorBrush x:Key="PanelBorder" Color="#1F000000"/>
+    <SolidColorBrush x:Key="CardBg" Color="#E9E9EE"/>
+    <SolidColorBrush x:Key="SegmentBg" Color="#E2E2E8"/>
+    <SolidColorBrush x:Key="SegmentSelected" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SliderTrack" Color="#33000000"/>
+    <SolidColorBrush x:Key="SliderFill" Color="#1C1C1E"/>
+    <SolidColorBrush x:Key="SliderThumb" Color="#1C1C1E"/>
+    <SolidColorBrush x:Key="ToastBg" Color="#F2FFFFFF"/>
+    <SolidColorBrush x:Key="Separator" Color="#1F000000"/>
+</ResourceDictionary>
